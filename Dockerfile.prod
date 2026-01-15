@@ -1,0 +1,33 @@
+# --- ESTÁGIO DE BUILD ---
+FROM node:20-alpine AS build
+
+# Define o diretório de trabalho dentro do container
+WORKDIR /app
+
+# Copia package.json e package-lock.json (ou yarn.lock)
+COPY package*.json ./
+
+# Instala as dependências
+RUN npm install
+
+# Copia o restante do código do frontend
+COPY . .
+
+# Constrói o aplicativo React (gera os arquivos estáticos para produção)
+RUN npm run build
+
+# --- ESTÁGIO DE SERVE (Servir arquivos estáticos) ---
+FROM nginx:alpine
+
+# Copia os arquivos estáticos da fase de build para o diretório de serviço do Nginx
+COPY --from=build /app/dist /usr/share/nginx/html
+
+# Copia a configuração customizada do Nginx
+# ESTA LINHA É CRÍTICA E DEVE ESTAR PRESENTE E DESCOMENTADA!
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+
+# Expõe a porta 80, que é a porta padrão do Nginx
+EXPOSE 80
+
+# Comando para iniciar o Nginx
+CMD ["nginx", "-g", "daemon off;"]

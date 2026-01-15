@@ -1,0 +1,71 @@
+# Define os serviços (contêineres) que compõem sua aplicação
+services:
+  # Serviço para o ambiente de Produção (Frontend com Nginx)
+  frontend-prod:
+    # Indica que este serviço será construído a partir de um Dockerfile
+    build:
+      context: .
+      # Especifica o Dockerfile a ser usado para o build de produção
+      dockerfile: Dockerfile.prod
+    # Monta um volume para o arquivo de configuração do Nginx
+    # Isso permite que você personalize a configuração do Nginx sem reconstruir a imagem
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro # ro = read-only
+    # Define um nome amigável para o contêiner
+    container_name: frontend_prod
+    # Expõe a porta 80 do contêiner (onde o Nginx padrão escuta)
+    expose:
+      - '80'
+    # Mapeia a porta 80 do contêiner para a porta 8080 do seu host
+    # Você pode acessar a aplicação em http://localhost:8080
+    ports:
+      - '8080:80'
+    # Reinicia o contêiner automaticamente se ele parar inesperadamente
+    restart: always
+
+  # Serviço para o ambiente de Desenvolvimento (Frontend com Vite Dev Server)
+  frontend-dev:
+    # Indica que este serviço será construído a partir de um Dockerfile
+    build:
+      context: .
+      # Especifica o Dockerfile a ser usado para o build de desenvolvimento
+      dockerfile: Dockerfile.dev
+    # Monta volumes para sincronizar o código fonte e gerenciar node_modules
+    volumes:
+      # Sincroniza o diretório do seu host (onde está o código) com /app no contêiner
+      # Isso permite que as alterações locais sejam refletidas em tempo real
+      - .:/app
+      # Declara um volume anônimo para node_modules para evitar problemas de permissão
+      # e desempenho ao sincronizar esta pasta grande entre host e contêiner
+      - /app/node_modules
+    # Define um nome amigável para o contêiner
+    container_name: frontend_dev
+    # Expõe a porta padrão do servidor de desenvolvimento do Vite (5173)
+    expose:
+      - '5173'
+    # Mapeia a porta 5173 do contêiner para a porta 5173 do seu host
+    # Você pode acessar a aplicação em http://localhost:5173
+    ports:
+      - '5173:5173'
+    # Variáveis de ambiente para o contêiner
+    environment:
+      # Essencial para garantir que o hot-reloading funcione corretamente em alguns ambientes Docker
+      - CHOKIDAR_USEPOLLING=true
+    # Sobrescreve o CMD do Dockerfile para iniciar o servidor de desenvolvimento do Vite
+    command: ['npm', 'run', 'dev', '--', '--host', '0.0.0.0']
+
+  frontend-test:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    volumes:
+      - .:/app
+      - /app/node_modules
+    container_name: frontend_test
+    environment:
+      - CHROME_BIN=/usr/bin/chromium-browser
+    command: ['npm', 'test']
+    depends_on:
+      - frontend-dev
+    profiles:
+      - test

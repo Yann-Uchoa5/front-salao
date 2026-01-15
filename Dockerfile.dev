@@ -1,0 +1,30 @@
+# --- ESTÁGIO DE DESENVOLVIMENTO (para React com Vite) ---
+FROM node:20-alpine
+
+# Define o diretório de trabalho dentro do container
+WORKDIR /app
+
+# Copia apenas os arquivos de configuração de dependências
+# Isso permite que o Docker utilize o cache: se package.json não mudar,
+# o npm install não precisa ser executado novamente.
+COPY package*.json ./
+
+# Instala todas as dependências do projeto
+# Isso inclui Vite, React, react-router-dom, react-icons, etc.
+RUN npm install
+
+# Copia o restante do código da aplicação
+# Para desenvolvimento, este passo é importante para que o volume possa mapear
+# as alterações do host para o container. No entanto, com um volume,
+# as alterações locais sobrescrevem o que foi copiado aqui.
+COPY . .
+
+# Expõe a porta padrão do servidor de desenvolvimento do Vite (geralmente 5173)
+EXPOSE 5173
+
+# O comando padrão para o contêiner será iniciar o servidor de desenvolvimento do Vite.
+# Este CMD pode ser sobrescrito ao rodar o contêiner com "docker run",
+# permitindo flexibilidade (ex: "npm run dev").
+# Certifique-se de que o Vite esteja configurado para escutar em '0.0.0.0'
+# para ser acessível de fora do contêiner. Geralmente, 'npm run dev' já faz isso.
+CMD ["npm", "run", "dev"]
